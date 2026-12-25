@@ -1,36 +1,103 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Commit Message Guidelines
 
-## Getting Started
+This project follows the **Conventional Commits** specification to maintain a clean and consistent Git history.
 
-First, run the development server:
+## Format
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+<type>(<scope>): <description>
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Examples
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+feat(footer): add responsive footer component
+fix(auth): resolve login redirect issue
+refactor(api): simplify error handling
+docs(readme): update installation guide
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Commit Types
 
-## Learn More
+| Type       | Description                                           |
+| ---------- | ----------------------------------------------------- |
+| `feat`     | A new feature                                         |
+| `fix`      | A bug fix                                             |
+| `refactor` | Code changes that neither fix a bug nor add a feature |
+| `docs`     | Documentation changes                                 |
+| `style`    | Formatting, linting, or code style updates            |
+| `test`     | Adding or updating tests                              |
+| `perf`     | Performance improvements                              |
+| `build`    | Build system or dependency changes                    |
+| `ci`       | CI/CD configuration changes                           |
+| `chore`    | Maintenance tasks                                     |
 
-To learn more about Next.js, take a look at the following resources:
+## Examples
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Features
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+feat(navbar): add mobile navigation menu
+feat(blog): create article listing page
+feat(theme): implement dark mode toggle
+```
 
-## Deploy on Vercel
+### Bug Fixes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+fix(header): prevent layout shift on scroll
+fix(form): validate email input correctly
+fix(auth): handle token expiration
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Refactoring
+
+```bash
+refactor(button): extract reusable variants
+refactor(api): centralize error handling
+refactor(layout): simplify footer structure
+```
+
+### Documentation
+
+```bash
+docs(readme): add project setup instructions
+docs(blog): add frontend architecture article
+```
+
+### Performance
+
+```bash
+perf(images): optimize image loading
+perf(table): virtualize large datasets
+```
+
+## Best Practices
+
+✅ Keep commit messages short and descriptive
+
+✅ Use the imperative mood
+
+```bash
+feat(auth): add Google login
+```
+
+❌ Avoid vague commit messages
+
+```bash
+update
+changes
+fix stuff
+work done
+```
+
+## Recommended Examples
+
+```bash
+feat(hero): add landing page hero section
+feat(blog-card): support featured articles
+fix(navbar): close mobile menu on route change
+refactor(form): extract validation logic
+docs(architecture): document application structure
+perf(images): lazy load blog cover images
+```
