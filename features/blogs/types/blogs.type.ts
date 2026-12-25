@@ -1,6 +1,13 @@
+export type BlogCodeSnippet = {
+  title: string;
+  language: string;
+  code: string;
+};
+
 export type BlogSection = {
   heading: string;
   paragraphs?: string[];
+  codeSnippets?: BlogCodeSnippet[];
   items?: {
     title: string;
     description: string;

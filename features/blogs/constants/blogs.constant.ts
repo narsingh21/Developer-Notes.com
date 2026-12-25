@@ -179,4 +179,290 @@ export const blogsList: BlogCardProps[] = [
       },
     ],
   },
+  {
+    id: 3,
+    slug: 'react-fiber-reconciliation',
+    image: '/images/framework-blog.png',
+    title: 'React Fiber and Reconciliation: How Updates Work Step by Step',
+    description:
+      'Understand Fiber, how React calls components while reconciling their output, and when changes reach the DOM.',
+    category: 'React',
+    publishedAt: '25 Dec 2026',
+    readTime: '8 min read',
+    sections: [
+      {
+        heading: 'What React reconciliation means',
+        paragraphs: [
+          'When state or props change, React needs to work out what the next interface should look like and which parts of the existing UI can be kept. Reconciliation is the process of matching the elements produced by a new render with the existing component tree. It is not a comparison of the browser DOM against a second DOM tree.',
+          'Rendering, reconciliation, and DOM updates are related but distinct: rendering calculates a component’s output, reconciliation determines how that output relates to existing work, and the commit phase applies the required changes.',
+        ],
+      },
+      {
+        heading: 'What Fiber contributes',
+        paragraphs: [
+          'Fiber is React’s internal architecture for representing and scheduling rendering work. A Fiber node tracks information for a component or host element, including its type, props, state, links to children and siblings, and work that may need to be committed. An alternate link can connect it to the corresponding node in the other tree.',
+          'React builds a work-in-progress tree alongside the current tree. Fiber lets React process work in units and, when scheduling requires it, pause, resume, restart, or abandon render work. Fiber is an implementation architecture, not a separate public API.',
+        ],
+        codeSnippets: [
+          {
+            title: 'Simplified Fiber node (conceptual)',
+            language: 'javascript',
+            code: `const fiber = {
+  type: Counter,
+  key: null,
+
+  pendingProps: {},
+  memoizedProps: {},
+  memoizedState: null,
+
+  child: null,
+  sibling: null,
+  return: null,
+
+  alternate: null,
+  flags: 0,
+};`,
+          },
+        ],
+      },
+      {
+        heading: 'An update, step by step',
+        paragraphs: [
+          'Suppose a Counter component displays a count and calls setCount after a button click. The setter queues an update and schedules React work; it does not directly change the DOM.',
+        ],
+        codeSnippets: [
+          {
+            title: 'A Counter component',
+            language: 'jsx',
+            code: `function Counter() {
+  const [count, setCount] = React.useState(0);
+
+  return (
+    <div>
+      <h1>Counter</h1>
+      <p>{count}</p>
+      <button onClick={() => setCount((current) => current + 1)}>
+        Increment
+      </button>
+    </div>
+  );
+}`,
+          },
+        ],
+        items: [
+          {
+            title: '1. React starts render work',
+            description:
+              'React processes the scheduled update using the current committed tree as its reference and prepares work for the next tree.',
+          },
+          {
+            title: '2. React evaluates the component',
+            description:
+              'When React processes the Counter Fiber, it calls the function component with its props and provides the updated hook state. The function returns new React elements. A function component has no class instance; its hook state is associated with its Fiber.',
+          },
+          {
+            title: '3. React reconciles the returned children',
+            description:
+              'React matches the new elements against existing child Fibers using their types, positions, and keys. For a paragraph whose text changed from 0 to 1, React can reuse the paragraph and record that its text needs updating.',
+          },
+          {
+            title: '4. React completes render work',
+            description:
+              'React processes the relevant descendants and records the work needed for the commit. No DOM changes are made just because a component function ran.',
+          },
+          {
+            title: '5. React commits the result',
+            description:
+              'After a render completes, React applies the necessary host changes to the DOM. The existing elements can remain in place while only the changed text is updated.',
+          },
+        ],
+      },
+      {
+        heading: 'A simple element diff',
+        paragraphs: [
+          'After the Counter function returns its new elements, React reconciles them against the existing child Fibers. The following JSX shows the old and new output for one count update.',
+        ],
+        codeSnippets: [
+          {
+            title: 'Previous render',
+            language: 'jsx',
+            code: `<div>
+  <h1>Counter</h1>
+  <p>0</p>
+  <button>Increment</button>
+</div>`,
+          },
+          {
+            title: 'New render',
+            language: 'jsx',
+            code: `<div>
+  <h1>Counter</h1>
+  <p>1</p>
+  <button>Increment</button>
+</div>`,
+          },
+        ],
+        items: [
+          {
+            title: 'The div',
+            description:
+              'The element type and identity match, so React can reuse the existing DOM element.',
+          },
+          {
+            title: 'The h1',
+            description:
+              'Its type and text are unchanged, so there is no DOM update to make.',
+          },
+          {
+            title: 'The paragraph',
+            description:
+              'The element type is unchanged but its text changed from 0 to 1, so React records the text update for commit.',
+          },
+          {
+            title: 'The button',
+            description:
+              'It remains the same element, so React can preserve the existing button DOM node.',
+          },
+        ],
+      },
+      {
+        heading: 'What render work determined',
+        paragraphs: [
+          'After the relevant Fiber work completes, React has prepared the changes for commit. It has not yet changed the real DOM during the render phase.',
+        ],
+        items: [
+          {
+            title: 'Keep the existing div',
+            description: 'The element still has the same type and identity.',
+          },
+          {
+            title: 'Keep the existing h1',
+            description: 'Its content has not changed.',
+          },
+          {
+            title: 'Update the paragraph text',
+            description: 'The displayed count changed from 0 to 1.',
+          },
+          {
+            title: 'Keep the existing button',
+            description: 'The button element remains unchanged.',
+          },
+        ],
+      },
+      {
+        heading: 'How does React decide whether to call a component?',
+        paragraphs: [
+          'When a parent renders again, React reconciles the child elements it returns. Unless React can bail out of the child’s work, the child function may run even if its output and the resulting DOM stay the same.',
+        ],
+        codeSnippets: [
+          {
+            title: 'Parent and Child',
+            language: 'jsx',
+            code: `function Parent() {
+  const [count, setCount] = React.useState(0);
+
+  return (
+    <div>
+      <h1>{count}</h1>
+      <Child />
+      <button onClick={() => setCount((current) => current + 1)}>
+        Increment
+      </button>
+    </div>
+  );
+}
+
+function Child() {
+  console.log('Child rendered');
+  return <p>Hello</p>;
+}`,
+          },
+        ],
+        items: [
+          {
+            title: 'Without a bailout',
+            description:
+              'Updating Parent usually causes React to render Child too. Child can run while its unchanged paragraph is reused without a DOM mutation.',
+          },
+          {
+            title: 'With React.memo',
+            description:
+              'React may skip rendering a memoized child when its props are unchanged and it has no relevant state or context update.',
+          },
+        ],
+      },
+      {
+        heading: 'Are components called before or after comparing trees?',
+        paragraphs: [
+          'There is no single step where React first constructs and compares two complete element trees and then calls all the components. The work is interleaved: React processes a component, calls it when needed to obtain its new output, reconciles that output with the existing children, and then processes those children.',
+          'For example, React processes App and calls App to get its output, reconciles the returned Parent element, then processes Parent and calls it to get its output. It continues this way through the tree. By default, an update to a parent can also cause its children to render, even when their visible output does not change.',
+          'React can skip work when it can bail out, such as when a memoized component’s props are unchanged and it has no relevant state or context update. Development Strict Mode may call components more than once, and concurrent rendering may restart or abandon render work. A render is not a promise that a DOM commit will follow.',
+        ],
+        codeSnippets: [
+          {
+            title: 'A small component tree',
+            language: 'jsx',
+            code: `function App() {
+  return <Parent />;
+}
+
+function Parent() {
+  return <Child />;
+}
+
+function Child() {
+  return <h1>Hello</h1>;
+}`,
+          },
+        ],
+        items: [
+          {
+            title: 'Follow the render traversal',
+            description:
+              'Process App and call App() to get <Parent />; reconcile and process Parent; call Parent() to get <Child />; then process Child and call Child() to get <h1>Hello</h1>. React reconciles each returned output as it moves through the tree, completes the render work, and commits the necessary changes.',
+          },
+        ],
+      },
+      {
+        heading: 'How type, position, and keys affect identity',
+        paragraphs: [
+          'When React encounters the same element type in the same position, it can usually reuse the existing Fiber and preserve state while updating changed props or children. If the type changes, React replaces that subtree. Changing a component’s key also gives it a new identity, so its previous state is not preserved.',
+          'Keys are especially useful in lists because they let React match an item with the same logical identity when the list is reordered or new items are inserted.',
+        ],
+        items: [
+          {
+            title: 'Prefer stable keys',
+            description:
+              'Use a unique, stable identifier for each item so React can match it across renders.',
+          },
+          {
+            title: 'Avoid array indexes for changing lists',
+            description:
+              'Inserting or reordering items changes their indexes, which can make React associate existing component state with a different item.',
+          },
+        ],
+      },
+      {
+        heading: 'Render phase and commit phase',
+        items: [
+          {
+            title: 'Render phase',
+            description:
+              'React processes updates, calls components when needed, reconciles their returned elements, and determines the work for the next UI. This work may be restarted or abandoned.',
+          },
+          {
+            title: 'Commit phase',
+            description:
+              'React applies the completed changes to the host environment. For React DOM, this means updating, inserting, or removing DOM nodes. The commit itself is synchronous.',
+          },
+        ],
+      },
+      {
+        heading: 'The interview answer',
+        paragraphs: [
+          'React reconciliation is the process of matching the elements produced by a new render with the existing tree to determine what can be reused, updated, or replaced. Fiber represents and schedules this work. React calls function components as it processes them during the render phase, then reconciles their returned children; it does not first compare two complete trees and only afterward call every component. Once rendering completes, the commit phase applies the necessary DOM changes.',
+        ],
+      },
+    ],
+  },
 ];

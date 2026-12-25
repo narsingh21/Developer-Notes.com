@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import CodeSnippet from '@/features/blogs/components/code-snippet';
 import { blogsList } from '@/features/blogs/constants/blogs.constant';
 
 type BlogPageProps = {
@@ -86,6 +87,9 @@ export default async function BlogPage({ params }: BlogPageProps) {
               >
                 {paragraph}
               </p>
+            ))}
+            {section.codeSnippets?.map((snippet) => (
+              <CodeSnippet key={snippet.title} {...snippet} />
             ))}
             {section.items && (
               <ul className='mt-5 max-w-3xl divide-y divide-border border-y border-border'>
