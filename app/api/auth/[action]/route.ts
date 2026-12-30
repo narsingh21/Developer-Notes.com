@@ -7,11 +7,11 @@ const authCookieName = process.env.AUTH_COOKIE_NAME ?? 'access_token';
 const upstreamPaths = {
   'sign-in': {
     method: 'POST',
-    path: process.env.AUTH_API_SIGN_IN_PATH ?? 'signin',
+    path: process.env.AUTH_API_SIGN_IN_PATH,
   },
   'sign-up': {
     method: 'POST',
-    path: process.env.AUTH_API_SIGN_UP_PATH ?? 'signup',
+    path: process.env.AUTH_API_SIGN_UP_PATH,
   },
   me: {
     method: 'GET',
