@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono, Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
-import { ThemeProvider } from '@/context/ThemeContext';
 import Navbar from '@/components/shared/navbar';
 import Footer from '@/components/shared/footer';
+import { AppProviders } from '@/components/providers';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -42,11 +42,11 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className='min-h-full flex flex-col font-sans'>
-        <ThemeProvider>
+        <AppProviders>
           <Navbar />
           <main className='flex-1'>{children}</main>
           <Footer />
-        </ThemeProvider>
+        </AppProviders>
       </body>
     </html>
   );

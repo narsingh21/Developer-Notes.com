@@ -2,19 +2,17 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useTheme, type Theme } from '@/context/ThemeContext';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
-  Sun,
-  Moon,
-  Monitor,
-  ChevronDown,
-  LogIn,
-  UserPlus,
-  Menu,
-  X,
-} from 'lucide-react';
+  getAuthErrorMessage,
+  type AuthUser,
+} from '@/features/auth/api/auth-api';
+import { useAuth } from '@/features/auth/hooks/use-auth';
+import { useSignOut } from '@/features/auth/hooks/use-auth-mutations';
+import { Sun, Moon, Monitor, ChevronDown, LogIn, Menu, X } from 'lucide-react';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -56,6 +54,11 @@ function ThemeToggle() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
+  useEffect(()=>{
+    
+    console.log(open, 'open', theme);
+  },[open])
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) {
@@ -72,12 +75,13 @@ function ThemeToggle() {
     { value: 'system', label: 'System', icon: <Monitor className='size-4' /> },
   ];
 
-  const current = options.find((o) => o.value === theme) || options[2];
-
   return (
     <div className='relative' ref={ref}>
       <button
-        onClick={() => setOpen(!open)}
+        onClick={() => {setOpen(!open) 
+        console.log(open, 'open') 
+        } 
+        }
         aria-label='Toggle theme'
         className='inline-flex items-center justify-center rounded-lg p-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
       >
@@ -195,79 +199,96 @@ function NavDropdown({ item }: { item: NavItem }) {
 
 interface AuthSectionProps {
   isSignedIn: boolean;
+  user: AuthUser | undefined;
+  isLoading: boolean;
+  onSignOut: () => void;
+  isSigningOut: boolean;
+  signOutError: unknown;
 }
 
-function AuthSection({ isSignedIn }: AuthSectionProps) {
+function AuthSection({
+  isSignedIn,
+  user,
+  isLoading,
+  onSignOut,
+  isSigningOut,
+  signOutError,
+}: AuthSectionProps) {
+  if (isLoading) {
+    return <span className='h-8 w-24 animate-pulse rounded-md bg-muted' />;
+  }
+
   if (isSignedIn) {
+    const userLabel = user?.name ?? user?.username ?? user?.email ?? 'Account';
+
     return (
-      <div className='relative group'>
-        <button className='flex items-center gap-2 rounded-full p-0.5 transition-colors hover:bg-muted'>
+      <div className='flex items-center gap-2'>
+        <div className='flex items-center gap-2 rounded-full p-0.5'>
           <Avatar size='sm'>
-            <AvatarImage src='https://github.com/shadcn.png' alt='User' />
-            <AvatarFallback>U</AvatarFallback>
+            <AvatarFallback>{userLabel.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
-        </button>
-        {/* Simple dropdown on click */}
-        <div className='absolute right-0 top-full z-50 mt-2 w-40 rounded-lg border border-border bg-popover p-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 shadow-lg'>
-          <Link
-            href='/profile'
-            className='block rounded-md px-3 py-2 text-sm text-popover-foreground hover:bg-muted'
-          >
-            Profile
-          </Link>
-          <Link
-            href='/settings'
-            className='block rounded-md px-3 py-2 text-sm text-popover-foreground hover:bg-muted'
-          >
-            Settings
-          </Link>
-          <hr className='my-1 border-border' />
-          <button className='block w-full rounded-md px-3 py-2 text-left text-sm text-destructive hover:bg-destructive/10'>
-            Sign Out
-          </button>
+          <span className='hidden max-w-32 truncate text-sm text-muted-foreground lg:inline'>
+            {userLabel}
+          </span>
         </div>
+        <Button
+          variant='ghost'
+          size='sm'
+          onClick={onSignOut}
+          disabled={isSigningOut}
+        >
+          {isSigningOut ? 'Signing out...' : 'Sign out'}
+        </Button>
+        {signOutError != null && (
+          <span role='alert' className='max-w-48 text-xs text-destructive'>
+            {getAuthErrorMessage(signOutError)}
+          </span>
+        )}
       </div>
     );
   }
 
   return (
     <div className='flex items-center gap-2'>
-      <Button variant='ghost' size='sm' className='hidden sm:inline-flex'>
+      <Button
+        variant='ghost'
+        size='sm'
+        className='hidden sm:inline-flex'
+        render={<Link href='/sign-in' />}
+      >
         <LogIn className='size-4' />
-        Sign In/UP
+        Sign in
       </Button>
-      
     </div>
-  );
-}
-
-// ─── Mobile Menu ─────────────────────────────────────────────────────────────
-
-function MobileMenu({
-  isOpen,
-  onClose,
-  isSignedIn,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-  isSignedIn: boolean;
-}) {
-  if (!isOpen) return null;
-
-  return (
-    <div className='fixed inset-0 z-40 bg-background/80 backdrop-blur-sm md:hidden' />
   );
 }
 
 // ─── Main Navbar ─────────────────────────────────────────────────────────────
 
-export default function Navbar({
-  isSignedIn = false,
-}: {
-  isSignedIn?: boolean;
-}) {
+export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const router = useRouter();
+  const auth = useAuth();
+  const signOutMutation = useSignOut();
+  const isSignedIn = Boolean(auth.data);
 
+  const handleSignOut = () => {
+    signOutMutation.mutate(undefined, {
+      onSuccess: () => {
+        setMobileOpen(false);
+        router.replace('/');
+      },
+    });
+  };
+
+  const authProps: AuthSectionProps = {
+    isSignedIn,
+    user: auth.data ?? undefined,
+    isLoading: auth.isPending,
+    onSignOut: handleSignOut,
+    isSigningOut: signOutMutation.isPending,
+    signOutError: signOutMutation.error,
+  };
   return (
     <nav className='sticky top-0 z-50 w-full border-b border-border bg-background/80 backdrop-blur-md'>
       <div className='mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6'>
@@ -289,7 +310,7 @@ export default function Navbar({
         {/* ── Right Actions ── */}
         <div className='flex items-center gap-1'>
           <ThemeToggle />
-          <AuthSection isSignedIn={isSignedIn} />
+          <AuthSection {...authProps} />
 
           {/* ── Mobile Hamburger ── */}
           <button
@@ -343,29 +364,42 @@ export default function Navbar({
             <div className='mt-3 flex flex-col gap-2 border-t border-border pt-3'>
               {isSignedIn ? (
                 <>
-                  <Link
-                    href='/profile'
-                    className='rounded-md px-3 py-2 text-sm font-medium text-foreground/70 hover:bg-muted hover:text-foreground'
-                    onClick={() => setMobileOpen(false)}
+                  <span className='px-3 py-2 text-sm text-muted-foreground'>
+                    {authProps.user?.name ??
+                      authProps.user?.username ??
+                      authProps.user?.email ??
+                      'Signed in'}
+                  </span>
+                  <button
+                    className='rounded-md px-3 py-2 text-left text-sm font-medium text-destructive hover:bg-destructive/10 disabled:opacity-50'
+                    onClick={handleSignOut}
+                    disabled={signOutMutation.isPending}
                   >
-                    Profile
-                  </Link>
-                  <Link
-                    href='/settings'
-                    className='rounded-md px-3 py-2 text-sm font-medium text-foreground/70 hover:bg-muted hover:text-foreground'
-                    onClick={() => setMobileOpen(false)}
-                  >
-                    Settings
-                  </Link>
-                  <button className='rounded-md px-3 py-2 text-left text-sm font-medium text-destructive hover:bg-destructive/10'>
-                    Sign Out
+                    {signOutMutation.isPending ? 'Signing out...' : 'Sign out'}
                   </button>
+                  {signOutMutation.error && (
+                    <p role='alert' className='px-3 text-sm text-destructive'>
+                      {getAuthErrorMessage(signOutMutation.error)}
+                    </p>
+                  )}
                 </>
               ) : (
                 <>
-                  <Button variant='outline' className='w-full justify-start'>
+                  <Button
+                    variant='outline'
+                    className='w-full justify-start'
+                    render={<Link href='/sign-in' />}
+                    onClick={() => setMobileOpen(false)}
+                  >
                     <LogIn className='size-4' />
-                    Sign UP/In
+                    Sign in
+                  </Button>
+                  <Button
+                    className='w-full justify-start'
+                    render={<Link href='/sign-up' />}
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    Create account
                   </Button>
                 </>
               )}
